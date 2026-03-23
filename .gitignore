@@ -1,0 +1,27 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+dist/
+build/
+*.egg-info/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Editor/agent state
+.claude/
+.cursor/
+
+# Logs and temp files
+*.log
+*.bak
+*.tmp
