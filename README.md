@@ -7,7 +7,7 @@ Your "diversified" portfolio might share a single point of failure. This agent f
 ## Quick start
 
 ```bash
-git clone https://github.com/vala-fi/vala-contagion.git
+git clone https://github.com/academicnair009/vala-contagion.git
 cd vala-contagion
 
 pip install -r requirements.txt
@@ -37,32 +37,40 @@ python vala_contagion.py AAPL NVDA AMD AVGO MSFT GOOGL
   Portfolio: AAPL, NVDA, AMD, AVGO, MSFT, GOOGL
 
 ----------------------------------------------------------------------
-  CONTAGION NODES (shared single points of failure)
+  EXTERNAL CONTAGION (outside your portfolio)
 ----------------------------------------------------------------------
 
-  #1  TSM (TSMC)
+  #1  TSM (Taiwan Semiconductor Manufacturing Company)
       Affects: AAPL, NVDA, AMD, AVGO
       Impact:  4/6 holdings (67% of portfolio)
-      Risk:    CRITICAL -- Sole supplier for 2+ holdings
-      Source:  "TSMC manufactures our custom silicon..." (AAPL 10-K)
+      Risk:    MODERATE -- Concentration risk in 4 holdings
+      Source:   "AMD relies on TSMC for production of ALL wafers for
+                microprocessor and GPU products at 7 nanometer or
+                smaller nodes..." (AMD 10-K)
 
-  #2  INTC (Intel Corporation)
-      Affects: MSFT, GOOGL, AMD
-      Impact:  3/6 holdings (50% of portfolio)
-      Risk:    HIGH -- High concentration risk for 2 holdings
+  #2  CDW (CDW Corp)
+      Affects: AAPL, NVDA, AVGO, MSFT, GOOGL
+      Impact:  5/6 holdings (83% of portfolio)
+      Risk:    SHARED -- Shared dependency (5 holdings)
 
 ----------------------------------------------------------------------
-  HIDDEN CONNECTIONS
+  PORTFOLIO INTERCONNECTIONS (your holdings depend on each other)
 ----------------------------------------------------------------------
 
-  TSLA <-> NVDA: TSLA -> TSM -> NVDA (2 hops)
+  #15  GOOGL (Alphabet Inc.)
+      Affects: AAPL, NVDA
+      Risk:    LINKED -- Portfolio holdings depend on each other
+      Source:   "Google Cloud is a major buyer of NVIDIA GPUs..." (NVDA 10-K)
 
 ----------------------------------------------------------------------
   SUMMARY
 ----------------------------------------------------------------------
 
-  Portfolio contagion score: 83%
-  (5/6 holdings share at least one dependency)
+  Portfolio contagion score: 100%
+  (6/6 holdings share at least one dependency)
+
+  External contagion nodes: 14
+  Portfolio interconnects:  4
 
   Worst-case scenario: If TSM goes offline,
   4 of your 6 holdings are directly affected.
@@ -72,27 +80,31 @@ python vala_contagion.py AAPL NVDA AMD AVGO MSFT GOOGL
 ======================================================================
 ```
 
+## How it works
+
+The agent uses the [Vala-Fi API](https://valafi.dev) — a financial knowledge graph that extracts structured company relationships from SEC 10-K annual filings. It currently covers 5,200+ US public companies and 8,000+ relationships.
+
+**Endpoints used:**
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /v1/company/{ticker}/supply-chain` | Map suppliers and customers for each holding |
+| `GET /v1/exposure/{ticker}` | Check concentration risk (sole supplier detection) |
+| `GET /v1/path/{ticker_a}/{ticker_b}` | Find hidden connections between unrelated holdings |
+
+Full API docs: [valafi.dev/docs](https://valafi.dev/docs)
+
 ## Why structured data matters
 
 An LLM cannot do this analysis with raw SEC filings. A 10-company portfolio means 800+ pages of 10-K text. The model will hallucinate relationships, miss connections, and exhaust its context window trying to cross-reference suppliers across companies.
 
-This agent works because it uses pre-extracted, structured relationship data from the [Vala-Fi API](https://valafi.dev). Every edge in the graph has a ticker, a relationship type, a strength score, and a citation. The agent chains multiple API calls, reasons about intermediate results, and computes answers that would be impossible with raw text.
+This agent works because it uses pre-extracted, structured relationship data. Every edge in the graph has a ticker, a relationship type, a strength score, and a citation. The agent chains multiple API calls, reasons about intermediate results, and computes answers that would be impossible with raw text.
 
 The same information exists in raw filings. But in that form, it's scattered and unstructured — high entropy. The API concentrates it into a form an agent can actually reason over.
 
-## Use with OpenClaw
+## MCP integration
 
-Copy the skill into your OpenClaw skills folder:
-
-```bash
-cp -r openclaw/vala-contagion ~/.openclaw/skills/
-```
-
-Then ask your agent: *"Analyze my portfolio for shared supply chain dependencies: AAPL, NVDA, AMD, MSFT, GOOGL"*
-
-### Or connect via MCP
-
-Vala-Fi has a remote MCP server. Add it to your OpenClaw (or Claude Desktop, Cursor, etc.) config:
+Vala-Fi has a remote MCP server compatible with Claude Desktop, Cursor, Windsurf, and any MCP-compatible client. Add it to your MCP config:
 
 ```json
 {
@@ -107,16 +119,16 @@ Vala-Fi has a remote MCP server. Add it to your OpenClaw (or Claude Desktop, Cur
 }
 ```
 
-The agent gets direct access to all Vala-Fi tools — supply chain traversal, competitor mapping, path finding, exposure scoring — and can run the contagion analysis conversationally.
+This gives your AI assistant direct access to supply chain traversal, competitor mapping, path finding, and exposure scoring — no code needed.
 
 ## API limits
 
-Free tier: 50 requests/day, 10 unique tickers/day. No credit card.
+Free tier: 50 requests/day, 10 unique tickers/day. No credit card required.
 
-A 9-ticker portfolio uses roughly 25 API calls (well within the daily limit).
+A 6-ticker portfolio uses roughly 18 API calls (well within the daily limit).
 
 - **Sign up**: [valafi.dev/signup](https://valafi.dev/signup)
-- **Docs**: [valafi.dev/docs](https://valafi.dev/docs)
+- **Full docs**: [valafi.dev/docs](https://valafi.dev/docs)
 
 ## License
 
